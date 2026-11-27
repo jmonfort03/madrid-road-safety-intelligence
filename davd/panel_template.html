@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Madrid Road Safety Analytics | DAVD</title>
+<style>
+:root{color-scheme:light;--ink:#142b39;--muted:#4c626e;--teal:#087c70;--line:#dbe5e6;--wash:#f2f6f6}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+header{background:#122f3a;color:white;padding:42px 24px 54px} .wrap{max-width:1220px;margin:auto} h1,h2,p{margin:0}
+header small{color:#a8e7d5;font-weight:700;letter-spacing:.09em}h1{font-size:clamp(29px,5vw,54px);line-height:1.1;margin:10px 0}
+header p{color:#d3e8e8;font-size:17px}main{padding:0 20px 32px}.toolbar{margin-top:-24px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px}
+select{font:inherit;color:var(--ink);padding:6px 12px;border:1px solid #9caaad;border-radius:8px;background:white}a{color:#006c62}
+.card,.toolbar,.metric{background:white;border:1px solid var(--line);border-radius:14px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.metric{padding:13px 16px}.metric strong{display:block;font-size:clamp(23px,4vw,34px);line-height:1.25}.metric span,.sub,footer{color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{padding:18px;min-width:0}h2{font-size:20px;line-height:1.25;margin-bottom:4px}.sub{font-size:13px;margin-bottom:12px}
+svg{width:100%;height:auto;display:block}svg text{font:11px system-ui,sans-serif;fill:var(--muted)}svg rect[tabindex]:focus{stroke:#182c3b;stroke-width:2}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line)}td:nth-child(2),th:nth-child(2){text-align:left}
+summary{cursor:pointer;color:var(--teal);font-weight:650;margin-top:10px}.top{background:#e6f4ef;border-radius:8px;padding:8px 11px;margin-top:8px;font-size:13px;min-height:39px}
+.barrow{display:grid;grid-template-columns:minmax(120px,1.1fr) 1fr 62px;align-items:center;gap:8px;margin:9px 0;font-size:13px}.track{background:#e9f2f1;border-radius:4px;height:12px;overflow:hidden}.fill{display:block;background:var(--teal);height:100%}.danger{display:block;background:#a14834;height:100%}.track{display:flex}.barrow strong{text-align:right}.tablewrap{overflow-x:auto}.legend{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;margin:4px 0}.gradient{width:86px;height:9px;border-radius:4px;background:linear-gradient(90deg,#d9eee5,#086b5b)}
+footer{margin:18px 0 0;font-size:13px}.actions{margin-top:16px}.actions p{margin:7px 0} .key{color:#a14834;font-weight:700}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.toolbar{align-items:flex-start;flex-direction:column}}
+ a:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #066758;outline-offset:3px}
+ .model-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+ .model-inputs label{display:grid;gap:4px;font-weight:600}.model-inputs select{width:100%}
+ .skip{position:absolute;left:10px;top:-60px;background:white;padding:8px;z-index:2}.skip:focus{top:10px}
+ .grid.actions{margin-bottom:16px}
+@media print{header{padding:18px;color:#142b39;background:#fff}header p,header small{color:#142b39}.toolbar{margin-top:0}.card{break-inside:avoid}.grid{display:block}.card{margin-bottom:10px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header><div class="wrap"><small>DAVD · MADRID · 2023–2025</small><h1>Madrid Road Safety Analytics</h1><p>Accidentalidad registrada y priorización de zonas para revisión vial</p></div></header>
+<main class="wrap" id="contenido">
+<div class="toolbar"><label>Periodo <select id="period"><option value="Todos">2023–2025</option><option>2023</option><option>2024</option><option>2025</option></select></label><a href="https://datos.madrid.es/dataset/300228-0-accidentes-trafico-detalle">Datos abiertos del Ayuntamiento de Madrid</a></div>
+<section class="metrics" id="metrics" aria-label="Indicadores"></section>
+<div class="grid">
+<section class="card"><h2>Mapa de prioridad</h2><p class="sub" id="coverage"></p><div id="map"></div><div class="legend"><span class="gradient"></span>Prioridad baja → alta</div><div class="top" id="cell-detail" aria-live="polite"></div></section>
+<section class="card"><h2>Ranking de distritos</h2><p class="sub">40 % volumen de siniestros · 60 % siniestros graves o mortales</p><div id="rank"></div></section>
+<section class="card"><h2>Evolución mensual</h2><p class="sub">Siniestros por mes de ocurrencia</p><div id="trend"></div></section>
+<section class="card"><h2>Día y hora</h2><p class="sub">Siniestros acumulados por franja horaria</p><div id="heat"></div><div class="legend"><span class="gradient"></span>Menos → más siniestros</div><div class="top" id="heat-detail" aria-live="polite"></div></section>
+<section class="card"><h2>Personas implicadas</h2><p class="sub">Filas por tipo de persona. <span class="key">En rojo, graves y fallecidas.</span></p><div id="roles"></div></section>
+<section class="card"><h2>Vehículos implicados</h2><p class="sub">Ocho tipos con más siniestros. <span class="key">En rojo, siniestros graves o mortales.</span> Un siniestro puede aparecer en varios tipos.</p><div id="vehicles"></div></section>
+</div>
+<div class="grid actions">
+<section class="card"><h2>Gravedad por tipo de siniestro</h2><p class="sub">Porcentaje de siniestros con alguna persona grave o fallecida. Los grupos con menos de 30 casos se señalan como muestra pequeña.</p><div id="types"></div></section>
+<section class="card"><h2>Gravedad por edad y horario</h2><p class="sub">Por edad, el denominador son personas implicadas. Por horario, son siniestros.</p><div id="hours"></div><details><summary>Ver todos los rangos de edad</summary><div id="ages"></div></details></section>
+<section class="card"><h2>Ranking de intersecciones</h2><p class="sub">Cruces identificados en el texto municipal. Agrupa los dos nombres en cualquier orden dentro del mismo distrito. Pueden quedar fuera cruces con nombres alternativos.</p><div id="crossings"></div><p><a href="ranking_intersecciones.csv">Descargar el ranking completo (CSV)</a></p></section>
+<section class="card"><h2>Estimador de gravedad</h2><p class="sub">Estima la probabilidad de que un siniestro ya ocurrido registre alguna persona grave o fallecida. Modelo exploratorio para comparar perfiles.</p><div id="model-inputs" class="model-inputs"></div><p id="prediction" class="top" role="status"></p><details><summary>Ver evaluación en 2025</summary><div id="evaluation"></div><p class="sub">Naive Bayes categórico entrenado con 2023–2024. Las probabilidades pueden estar descalibradas y no se utilizan para el ranking de zonas.</p></details></section>
+</div>
+<section class="card actions"><h2>Lectura para la toma de decisiones</h2><div id="insights" aria-live="polite"></div><details><summary>Metodología y límites</summary>
+<p>Un siniestro grave o mortal tiene al menos una persona con código 03 (ingreso superior a 24 horas) o 04 (fallecimiento en 24 horas). Los códigos 77 se mantienen como desconocidos y los vacíos siguen el diccionario municipal (sin asistencia sanitaria).</p>
+<p>La prioridad suma el 40 % del volumen de siniestros y el 60 % del volumen de siniestros graves o mortales, cada uno dividido por el máximo observado entre zonas del mismo periodo, y se multiplica por 100. Se calcula por separado para distritos y celdas. Si no hay ningún grave o mortal, ese componente vale cero. Cada filtro recalcula los máximos.</p>
+<p>La cuadrícula UTM de 500 × 500 m agrupa puntos registrados en celdas de igual superficie. La ubicación que aparece al seleccionar una celda es el texto más repetido dentro de ella. Los recuentos reflejan registros policiales y carecen de denominadores de tráfico. Sirven para ordenar revisiones de campo. Los límites de las celdas y los pesos del índice pueden cambiar el orden.</p>
+</details></section>
+<footer>Fuente: Policía Municipal de Madrid, Accidentes de tráfico 2023–2025 · CC BY 4.0 · <a href="ranking_distritos.csv">Distritos (CSV)</a> · <a href="ranking_celdas.csv">Celdas (CSV)</a></footer>
+</main>
+<script type="application/json" id="data">/* DATA */</script>
+<script>
+const {periods,model} = JSON.parse(document.getElementById('data').textContent);
+const byId = id => document.getElementById(id);
+const fmt = new Intl.NumberFormat('es-ES', {maximumFractionDigits:1, useGrouping:'always'}).format;
+const esc = text => String(text).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const days = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const color = t => 'hsl(165 55% '+ (92 - 66*Math.max(0,Math.min(1,t))) +'%)';
+const svg = (w,h,body,label) => '<svg viewBox="0 0 '+w+' '+h+'" role="group" aria-label="'+esc(label)+'">'+body+'</svg>';
+function chart(id, rows) {
+  const max = Math.max(...rows.map(row => row[1]), 1);
+  byId(id).innerHTML = rows.map(([name,n,s]) => '<div class="barrow" title="'+esc(name)+': '+fmt(s)+' graves o mortales"><span>'+esc(name)+'</span><span class="track" aria-label="'+fmt(s)+' graves o mortales"><span class="fill" style="width:'+100*(n-s)/max+'%"></span><span class="danger" style="width:'+100*s/max+'%"></span></span><strong>'+fmt(n)+'</strong></div>').join('');
+}
+function interactiveCells(id, detail) {
+  byId(id).querySelectorAll('[data-description]').forEach(cell => {
+    for (const type of ['pointerenter','focus','click']) {
+      cell.addEventListener(type, () => byId(detail).textContent = cell.dataset.description);
+    }
+  });
+}
+function renderMap(cells, mapped, accidents) {
+  const all = periods.Todos.cells;
+  const xmin = Math.min(...all.map(c=>c[0]));
+  const xmax = Math.max(...all.map(c=>c[0]))+500;
+  const ymin = Math.min(...all.map(c=>c[1]));
+  const ymax = Math.max(...all.map(c=>c[1]))+500;
+  const scale = Math.min(440/(xmax-xmin), 340/(ymax-ymin));
+  const size = 500*scale;
+  const x = value => 260 + (value-(xmin+xmax)/2)*scale;
+  const y = value => 17 + (ymax-value)*scale;
+  const description = c => (c[5] || 'Celda UTM '+c[0]+' / '+c[1])+' · '+fmt(c[2])+' siniestros · '+fmt(c[3])+' graves o mortales · '+fmt(c[4])+'/100';
+  const grid = '<rect x="'+x(xmin)+'" y="17" width="'+(xmax-xmin)*scale+'" height="'+(ymax-ymin)*scale+'" rx="4" fill="#f3f7f6"/>';
+  const rects = cells.map(c => '<rect x="'+x(c[0])+'" y="'+y(c[1]+500)+'" width="'+(size-.45)+'" height="'+(size-.45)+'" fill="'+color(Math.sqrt(c[4]/100))+'" tabindex="'+(cells.indexOf(c)<10?'0':'-1')+'" aria-label="'+esc(description(c))+'" data-description="'+esc(description(c))+'"><title>'+esc(description(c))+'</title></rect>').join('');
+  const scaleBar = '<path d="M32 368 h'+5000*scale+'" stroke="#46616d" stroke-width="2"/><text x="32" y="385">5 km</text><text x="475" y="28">↑ N</text>';
+  byId('map').innerHTML = svg(520,391,grid+rects+scaleBar,'Mapa de celdas UTM de 500 metros');
+  byId('coverage').textContent = 'Celdas de 500 m · '+fmt(mapped)+' de '+fmt(accidents)+' siniestros con coordenadas';
+  byId('cell-detail').textContent = cells.length ? 'Primera celda · '+description(cells[0]) : 'Sin datos espaciales';
+  interactiveCells('map','cell-detail');
+}
+function renderRanking(rows) {
+  const table = (items,start) => '<div class="tablewrap"><table><thead><tr><th>#</th><th>Distrito</th><th>Siniestros</th><th>Graves*</th><th>Índice</th></tr></thead><tbody>'+items.map(([name,n,s,score],index)=>'<tr><td>'+(start+index)+'</td><td>'+esc(name)+'</td><td>'+fmt(n)+'</td><td>'+fmt(s)+'</td><td><strong>'+fmt(score)+'</strong></td></tr>').join('')+'</tbody></table></div>';
+  byId('rank').innerHTML = table(rows.slice(0,8),1)+'<details><summary>Ver los '+rows.length+' distritos</summary>'+table(rows,1)+'</details><p class="sub" style="margin-top:8px">* Siniestros con alguna persona grave o fallecida. Índice de 0 a 100.</p>';
+}
+function renderTrend(months) {
+  const step = 445/months.length;
+  const max = Math.ceil(Math.max(...months.map(m=>m[1]))/500)*500;
+  const guides = [0,.25,.5,.75,1].map(v=>'<path d="M49 '+(164-135*v)+'H500" stroke="#dbe5e6"/><text x="43" y="'+(168-135*v)+'" text-anchor="end">'+fmt(v*max)+'</text>').join('');
+  const bars = months.map(([month,n],i)=>{
+    const x = 51+step*i;
+    const h = 135*n/max;
+    const label = months.length===12 ? month.slice(5) : month;
+    return '<rect x="'+x+'" y="'+(164-h)+'" width="'+(step-2)+'" height="'+h+'" rx="2" fill="'+(['#087c70','#276782','#a14834'][Number(month.slice(0,4))-2023])+'"><title>'+month+' · '+fmt(n)+'</title></rect>'+((months.length===12 || i%6===0)?'<text x="'+(x+step/2)+'" y="184" text-anchor="middle">'+label+'</text>':'');
+  }).join('');
+  byId('trend').innerHTML = svg(520,195,guides+bars,'Siniestros mensuales');
+}
+function renderHeat(heat) {
+  const max = Math.max(...heat.flat());
+  const hours = Array.from({length:8},(_,i)=>'<text x="'+(47+i*57)+'" y="178" text-anchor="middle">'+i*3+' h</text>').join('');
+  const cells = heat.map((day,d)=>'<text x="32" y="'+(24+d*22)+'" text-anchor="end">'+days[d]+'</text>'+day.map((n,h)=>{
+    const label = days[d]+' · '+String(h).padStart(2,'0')+':00–'+String(h).padStart(2,'0')+':59 · '+fmt(n)+' siniestros';
+    return '<rect x="'+(38+h*19)+'" y="'+(9+d*22)+'" width="17" height="20" rx="2" fill="'+color(n/max)+'" tabindex="0" aria-label="'+label+'" data-description="'+label+'"><title>'+label+'</title></rect>';
+  }).join('')).join('');
+  byId('heat').innerHTML = svg(520,191,cells+hours,'Mapa de calor por día y hora');
+  const peak = heat.findIndex(day=>day.includes(max));
+  byId('heat-detail').textContent = 'Franja con más registros · '+days[peak]+' a las '+heat[peak].indexOf(max)+':00 · '+fmt(max)+' siniestros';
+  interactiveCells('heat','heat-detail');
+}
+function renderRates(id, rows, unit) {
+  byId(id).innerHTML = '<div class="tablewrap"><table><thead><tr><th scope="col">Graves*</th><th scope="col">Grupo</th><th scope="col">'+unit+'</th><th scope="col">Proporción</th></tr></thead><tbody>'+rows.map(([name,n,g])=>'<tr><td>'+fmt(g)+'</td><th scope="row" style="text-align:left;font-weight:500">'+esc(name)+'</th><td>'+fmt(n)+'</td><td>'+(n<30?'Muestra pequeña':fmt(100*g/n)+' %')+'</td></tr>').join('')+'</tbody></table></div><p class="sub">* Incluye fallecimientos registrados en 24 h.</p>';
+}
+function renderCrossings(rows) {
+  byId('crossings').innerHTML = '<div class="tablewrap"><table><thead><tr><th>#</th><th>Cruce</th><th>Siniestros</th><th>Graves*</th><th>Índice</th></tr></thead><tbody>'+rows.slice(0,8).map(([name,n,g,score],i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(name)+'</td><td>'+fmt(n)+'</td><td>'+fmt(g)+'</td><td>'+fmt(score)+'</td></tr>').join('')+'</tbody></table></div><p class="sub">* Siniestros con alguna persona grave o fallecida.</p>';
+}
+function renderModel() {
+  byId('model-inputs').innerHTML = model.features.map((feature,i)=>'<label>'+esc(feature.label)+'<select id="feature-'+i+'">'+Object.keys(feature.values).map(value=>'<option'+(value===feature.default?' selected':'')+'>'+esc(value)+'</option>').join('')+'</select></label>').join('');
+  function estimate() {
+    const odds = model.features.reduce((sum,feature,i)=>sum+feature.values[byId('feature-'+i).value],model.prior);
+    const probability = 100/(1+Math.exp(-odds));
+    byId('prediction').textContent = 'Gravedad estimada · '+new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}).format(probability)+' %';
+  }
+  byId('model-inputs').addEventListener('change',estimate);
+  estimate();
+  const fixed = value => value.toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3});
+  byId('evaluation').innerHTML = '<p class="sub">'+fmt(model.train)+' siniestros para entrenar · '+fmt(model.test)+' en la prueba · '+fmt(model.positives)+' graves o mortales en 2025</p><table><thead><tr><th>Métrica</th><th>Modelo</th><th>Referencia constante</th></tr></thead><tbody>'+[['AUC ROC','auc'],['Precisión media','ap'],['Brier (menor es mejor)','brier']].map(([name,key])=>'<tr><th scope="row">'+name+'</th><td>'+fixed(model.metrics[key])+'</td><td>'+fixed(model.baseline[key])+'</td></tr>').join('')+'</tbody></table>';
+}
+function render() {
+  const {kpi,months,heat,districts,cells,roles,vehicles,sensitivity,types,hours,ages,intersections} = periods[byId('period').value];
+  byId('metrics').innerHTML = [[kpi.accidents,'Siniestros'],[kpi.severe,'Siniestros graves o mortales'],[kpi.serious,'Personas heridas graves'],[kpi.fatal,'Personas fallecidas en 24 h']].map(([value,label])=>'<div class="metric"><strong>'+fmt(value)+'</strong><span>'+label+'</span></div>').join('');
+  renderMap(cells,kpi.mapped,kpi.accidents);
+  renderRanking(districts);
+  renderTrend(months);
+  renderHeat(heat);
+  chart('roles',roles);
+  chart('vehicles',vehicles.slice(0,8));
+  renderRates('types',types,'Siniestros');
+  renderRates('hours',hours,'Siniestros');
+  const ageStart = name => name.startsWith('Menor') ? 0 : Number(name.match(/\d+/)?.[0] ?? 999);
+  renderRates('ages',[...ages].sort((a,b)=>ageStart(a[0])-ageStart(b[0])),'Personas');
+  renderCrossings(intersections);
+  const top = districts[0];
+  const stable = sensitivity['0.4'].filter(name => sensitivity['0.2'].includes(name) && sensitivity['0.6'].includes(name));
+  byId('insights').innerHTML = '<p><strong>'+esc(top[0])+'</strong> lidera el ranking con '+fmt(top[1])+' siniestros, de los que '+fmt(top[2])+' fueron graves o mortales. El mapa permite localizar las celdas que conviene revisar primero.</p><p><strong>Sensibilidad.</strong> '+fmt(stable.length)+' de los cinco primeros distritos se mantienen entre los cinco primeros al variar el peso del volumen entre 20 %, 40 % y 60 %.</p>';
+}
+byId('period').addEventListener('change',render);
+renderModel();
+render();
+</script>
+</body>
+</html>
+
