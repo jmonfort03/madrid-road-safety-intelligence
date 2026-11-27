@@ -1,14 +1,21 @@
-# Madrid Road Safety Analytics
+# Metodología y resultados
 
-Proyecto DAVD sobre los siniestros de tráfico registrados por la Policía Municipal de Madrid en 2023–2025.
+El análisis cuenta siniestros por expediente y personas por registro. El índice de prioridad combina el volumen total de siniestros (40 %) y el volumen de siniestros graves o mortales (60 %). Cada componente se normaliza por el máximo del periodo dentro de la misma escala espacial.
 
-- Abre **panel.html** para presentar el análisis. Funciona en el navegador sin conexión. El selector cambia el periodo en todas las visualizaciones. Las celdas del mapa y del gráfico horario muestran su detalle al pasar el cursor o pulsar.
-- Abre **Madrid_Road_Safety_Analytics.ipynb** en Jupyter para consultar el análisis ejecutado, las comprobaciones y las conclusiones. Mantén el notebook junto a **analisis.py**, **modelo.py** y **panel_template.html**.
-- Los ficheros **ranking_distritos.csv**, **ranking_celdas.csv** y **ranking_intersecciones.csv** contienen todos los puestos por periodo. Usan punto y coma y coma decimal. Las coordenadas indican la esquina suroeste de cada celda UTM de 500 × 500 metros.
-- Ejecuta `python analisis.py` desde esta carpeta para descargar los CSV oficiales y regenerar el panel, los rankings y **resultados.json**. El script requiere Python 3.10 o posterior y usa solo la biblioteca estándar. Tras la primera descarga, puedes ejecutar `python analisis.py --offline` para reutilizar los archivos de **data/**.
+## Rankings
 
-El estimador de gravedad usa un Naive Bayes categórico entrenado con 2023–2024 y evaluado con 2025. Desde el panel se pueden probar combinaciones de tipo de siniestro, distrito, franja horaria, día y meteorología y consultar las métricas frente a la referencia constante.
+- [Distritos](ranking_distritos.csv)
+- [Celdas de 500 × 500 metros](ranking_celdas.csv)
+- [Intersecciones identificadas en los registros](ranking_intersecciones.csv)
 
-El índice da un 40 % de peso al volumen y un 60 % al volumen de siniestros graves o mortales, con normalización por el máximo del periodo y la escala. Su uso es priorizar inspecciones según los registros observados.
+Los CSV contienen el ranking completo por periodo, con punto y coma como separador y coma decimal. Las coordenadas UTM corresponden a la esquina suroeste de cada celda.
 
-Fuente y licencia. [Ayuntamiento de Madrid, Accidentes de tráfico de la ciudad de Madrid](https://datos.madrid.es/dataset/300228-0-accidentes-trafico-detalle) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+## Estimación de gravedad
+
+El modelo Naive Bayes categórico usa el tipo de siniestro, el distrito, la franja horaria, el grupo de día y la meteorología. Se entrenó con 2023–2024 y se evaluó en 2025. El [notebook ejecutado](Madrid_Road_Safety_Analytics.ipynb) muestra las métricas frente a una predicción constante.
+
+## Reproducción
+
+Desde esta carpeta, `python analisis.py` descarga los CSV municipales y genera el panel, los rankings y los resultados agregados. Requiere Python 3.10 o posterior y su biblioteca estándar. Con los datos ya descargados, `python analisis.py --offline` reproduce el análisis sin conexión.
+
+[Datos del Ayuntamiento de Madrid](https://datos.madrid.es/dataset/300228-0-accidentes-trafico-detalle) · [Licencia CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
